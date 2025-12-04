@@ -1,71 +1,44 @@
 import gleam/int
+import gleam/io
 import gleam/list
+import gleam/result
 import gleam/string
-import simplifile
 
-type Report =
-  List(Int)
+type Input =
+  #(List(Int), List(Int))
 
-fn is_safe(report: Report) -> Bool {
-  let diffs =
-    report
-    |> list.window_by_2
-    |> list.map(fn(pair) { pair.0 - pair.1 })
-
-  let all_increasing = list.all(diffs, fn(d) { d >= 1 && d <= 3 })
-  let all_decreasing = list.all(diffs, fn(d) { d >= -3 && d <= -1 })
-
-  all_increasing || all_decreasing
-}
-
-fn is_safe_dampener(report: Report) -> Bool {
-  case is_safe(report) {
-    True -> True
-    False -> {
-      let indices = list.range(0, list.length(report) - 1)
-      list.any(indices, fn(index) {
-        let modified = remove_at(report, index)
-        is_safe(modified)
-      })
+pub fn parse(input: String) -> Input {
+  input
+  |> string.split("\n")
+  |> list.map(fn(line) {
+    line
+    |> string.trim
+    |> string.split("   ")
+    |> list.map(int.parse)
+    |> result.values
+  })
+  |> list.filter_map(fn(row) {
+    case row {
+      [a, b] -> Ok(#(a, b))
+      _ -> Error(Nil)
     }
-  }
+  })
+  |> list.unzip
 }
 
-fn remove_at(report: Report, index: Int) -> Report {
-  report
-  |> list.index_map(fn(level, i) { #(i, level) })
-  |> list.filter(fn(pair) { pair.0 != index })
-  |> list.map(fn(pair) { pair.1 })
+pub fn pt_1(input: Input) {
+  let #(left, right) = #(
+    list.sort(input.0, int.compare),
+    list.sort(input.1, int.compare),
+  )
+
+  // Get the diffs of both columns
+  list.zip(left, right)
+  |> list.map(fn(pair) { int.absolute_value(pair.0 - pair.1) })
+  // Get sum of the diffs
+  |> list.fold(0, fn(acc, val) { acc + val })
 }
 
-fn lines(string: String) -> List(String) {
-  string.split(string, "\n")
-}
-
-pub fn pt_1(input: String) {
-  let reports =
-    lines(input)
-    |> list.map(string.trim)
-    |> list.filter(fn(line) { line != "" })
-    |> list.map(fn(line) {
-      line |> string.split(" ") |> list.filter_map(int.parse)
-    })
-
-  reports
-  |> list.filter(is_safe)
-  |> list.length
-}
-
-pub fn pt_2(input: String) {
-  let reports =
-    lines(input)
-    |> list.map(string.trim)
-    |> list.filter(fn(line) { line != "" })
-    |> list.map(fn(line) {
-      line |> string.split(" ") |> list.filter_map(int.parse)
-    })
-
-  reports
-  |> list.filter(is_safe_dampener)
-  |> list.length
+pub fn pt_2(input: Input) {
+  io.println(string.inspect(input))
 }
